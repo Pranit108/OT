@@ -1,1 +1,71 @@
+format short
+clear; clc;
+
+%% Phase I: Input parameters
+C = [3 5];
+A = [1 2;
+     1 1;
+     0 1];
+b = [2000; 1500; 600];
+
+%% Phase II: Plot constraint lines
+x1 = linspace(0,2000,1000);
+
+x2_1 = (b(1) - A(1,1)*x1)/A(1,2);   % x1 + 2x2 = 2000
+x2_2 = (b(2) - A(2,1)*x1)/A(2,2);   % x1 + x2  = 1500
+x2_3 = b(3)*ones(size(x1));        % x2 = 600
+
+figure
+plot(x1,x2_1,'r','LineWidth',1.5); hold on
+plot(x1,x2_2,'k','LineWidth',1.5)
+plot(x1,x2_3,'b','LineWidth',1.5)
+xlabel('x_1')
+ylabel('x_2')
+legend('x_1+2x_2=2000','x_1+x_2=1500','x_2=600')
+grid on
+xlim([0 2000])
+ylim([0 1200])
+
+%% Phase III: Find corner points systematically
+
+[m,n] = size(A);
+points = [];
+
+% 1️⃣ Intersections of constraint pairs
+for i = 1:m
+    for j = i+1:m
+        B = [A(i,:); A(j,:)];
+        if rank(B) == n
+            x = B\[b(i); b(j)];
+            points = [points; x'];
+        end
+    end
+end
+
+% 2️⃣ Intersections with axes
+points = [points;
+          0 0;
+          0 b(3);          % x1=0, x2=600
+          1500 0];         % x2=0 from x1+x2=1500
+
+%% Phase IV: Keep feasible points only
+feasible = [];
+
+for i = 1:size(points,1)
+    if all(A*points(i,:)' <= b + 1e-6) && all(points(i,:) >= 0)
+        feasible = [feasible; points(i,:)];
+    end
+end
+
+feasible = unique(feasible,'rows');
+
+%% Phase V: Evaluate objective function
+Z = feasible * C';
+[Zmax, idx] = max(Z);
+
+Optimal_Point = feasible(idx,:);
+Result = array2table([Optimal_Point Zmax], ...
+    'VariableNames',{'x1','x2','Zmax'});
+
+disp(Result)
 
